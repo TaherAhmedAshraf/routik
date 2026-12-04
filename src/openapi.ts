@@ -1,5 +1,6 @@
 import { z, ZodType } from 'zod';
 import { isZodSchema } from './infer';
+import { toOpenApiPaths } from './paths';
 import {
   RouterConfig,
   RegisteredRoute,
@@ -13,8 +14,8 @@ interface JsonSchema {
 
 export class OpenApiBuilder {
   private config: RouterConfig;
-  private routes: RegisteredRoute[] = [];
-  private mounts: Array<{ prefix: string; builder: OpenApiBuilder }> = [];
+  /** Own routes and mounted builders, in the order Express will try them. */
+  private entries: Array<RegisteredRoute | { prefix: string; builder: OpenApiBuilder }> = [];
   /** Named and recursive schemas, collected while building a document. */
   private components: JsonSchema = {};
 
@@ -23,23 +24,29 @@ export class OpenApiBuilder {
   }
 
   addRoute(route: RegisteredRoute): void {
-    this.routes.push(route);
+    this.entries.push(route);
   }
 
   /** Routes of this builder and of everything mounted on it, with prefixes applied. */
   getRoutes(): RegisteredRoute[] {
-    const mounted = this.mounts.flatMap(({ prefix, builder }) =>
-      builder.getRoutes().map(route => ({
+    return this.entries.flatMap(entry => {
+      if (!('builder' in entry)) return [entry];
+      return entry.builder.getRoutes().map(route => ({
         ...route,
-        path: route.path === '/' ? prefix || '/' : prefix + route.path,
-      }))
-    );
-    return [...this.routes, ...mounted];
+        path: route.path === '/' ? entry.prefix || '/' : entry.prefix + route.path,
+      }));
+    });
   }
 
   /** Includes another builder's routes. Routes it gains later are included too. */
   mount(prefix: string, builder: OpenApiBuilder): void {
-    this.mounts.push({ prefix: prefix.replace(/\/$/, ''), builder });
+    this.entries.push({ prefix: prefix.replace(/\/$/, ''), builder });
+  }
+
+  /** Schemes of this builder and of mounted ones. The outer definition of an id wins. */
+  private getSecuritySchemes(): SecurityScheme[] {
+    const mounted = this.entries.flatMap(entry => ('builder' in entry ? entry.builder.getSecuritySchemes() : []));
+    return [...mounted, ...(this.config.securitySchemes ?? [])];
   }
 
   private convertSchema(schema: ZodType<any>, io: 'input' | 'output'): JsonSchema {
@@ -98,8 +105,8 @@ export class OpenApiBuilder {
     return name ? this.components[name] ?? schema : schema;
   }
 
-  private buildPathParameters(paramsSchema: ZodType<any> | undefined, path: string): JsonSchema[] {
-    const paramNamesInPath = (path.match(/:\w+/g) || []).map(p => p.slice(1));
+  private buildPathParameters(paramsSchema: ZodType<any> | undefined, openApiPath: string): JsonSchema[] {
+    const paramNamesInPath = (openApiPath.match(/\{\w+\}/g) || []).map(p => p.slice(1, -1));
     const schemaObj = paramsSchema ? this.resolve(this.convertSchema(paramsSchema, 'input')) : {};
     const params = schemaObj.properties || {};
 
@@ -116,6 +123,7 @@ export class OpenApiBuilder {
 
     const schema = this.convertSchema(bodySchema, 'input');
     return {
+      required: bodySchema._zod.optin !== 'optional',
       content: {
         'application/json': {
           schema,
@@ -158,10 +166,6 @@ export class OpenApiBuilder {
     }
   }
 
-  private expressPathToOpenApi(path: string): string {
-    return path.replace(/:(\w+)/g, '{$1}');
-  }
-
   build(): JsonSchema {
     const info = {
       title: this.config.info?.title || 'API',
@@ -175,62 +179,60 @@ export class OpenApiBuilder {
     for (const route of this.getRoutes()) {
       const { method, path, schema } = route;
       const routeMeta = schema?.meta || {};
-      const openApiPath = this.expressPathToOpenApi(path);
+      for (const openApiPath of toOpenApiPaths(path)) {
+        // Express runs the first matching route, so that is the one documented
+        if (paths[openApiPath]?.[method]) continue;
+        paths[openApiPath] ??= {};
 
-      if (!paths[openApiPath]) {
-        paths[openApiPath] = {};
-      }
+        const responses = this.buildResponses(routeMeta.responses);
+        if (Object.keys(responses).length === 0) {
+          responses['200'] = { description: 'OK' };
+        }
+        const operation: JsonSchema = { responses };
 
-      const responses = this.buildResponses(routeMeta.responses);
-      if (Object.keys(responses).length === 0) {
-        responses['200'] = { description: 'OK' };
-      }
-      const operation: JsonSchema = { responses };
+        if (routeMeta.summary) {
+          operation.summary = routeMeta.summary;
+        }
+        if (routeMeta.description) {
+          operation.description = routeMeta.description;
+        }
+        if (routeMeta.tags) {
+          operation.tags = routeMeta.tags;
+        }
+        if (routeMeta.security) {
+          operation.security = routeMeta.security;
+        }
 
-      if (routeMeta.summary) {
-        operation.summary = routeMeta.summary;
-      }
-      if (routeMeta.description) {
-        operation.description = routeMeta.description;
-      }
-      if (routeMeta.tags) {
-        operation.tags = routeMeta.tags;
-      }
-      if (routeMeta.security) {
-        operation.security = routeMeta.security;
-      }
+        const pathParams = this.buildPathParameters(schema?.params, openApiPath);
+        if (pathParams.length > 0) {
+          operation.parameters = pathParams;
+        }
 
-      const pathParams = this.buildPathParameters(schema?.params, path);
-      if (pathParams.length > 0) {
-        operation.parameters = pathParams;
-      }
+        const requestBody = this.buildRequestBody(schema?.body);
+        if (requestBody) {
+          operation.requestBody = requestBody;
+        }
 
-      const requestBody = this.buildRequestBody(schema?.body);
-      if (requestBody) {
-        operation.requestBody = requestBody;
-      }
+        const querySchema = schema?.query
+          ? this.resolve(this.convertSchema(schema.query, 'input'))
+          : undefined;
+        if (querySchema?.properties) {
+          const queryParams = Object.entries(querySchema.properties).map(([name, s]) => ({
+            name,
+            in: 'query' as const,
+            required: querySchema!.required?.includes(name) ?? false,
+            schema: s,
+          }));
+          operation.parameters = [...(operation.parameters || []), ...queryParams];
+        }
 
-      const querySchema = schema?.query
-        ? this.resolve(this.convertSchema(schema.query, 'input'))
-        : undefined;
-      if (querySchema?.properties) {
-        const queryParams = Object.entries(querySchema.properties).map(([name, s]) => ({
-          name,
-          in: 'query' as const,
-          required: querySchema!.required?.includes(name) ?? false,
-          schema: s,
-        }));
-        operation.parameters = [...(operation.parameters || []), ...queryParams];
+        paths[openApiPath][method] = operation;
       }
-
-      paths[openApiPath][method] = operation;
     }
 
     const securitySchemes: JsonSchema = {};
-    if (this.config.securitySchemes) {
-      for (const scheme of this.config.securitySchemes) {
-        securitySchemes[scheme.id] = this.buildSecurity(scheme);
-      }
+    for (const scheme of this.getSecuritySchemes()) {
+      securitySchemes[scheme.id] = this.buildSecurity(scheme);
     }
 
     const spec: JsonSchema = {
