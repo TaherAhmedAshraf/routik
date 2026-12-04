@@ -100,10 +100,10 @@ router.patch(
     },
   },
   (req, res) => {
-    const updates: Partial<User> = { ...req.body, updatedAt: new Date().toISOString() };
-    if (req.body.password) {
-      updates.passwordHash = hashPassword(req.body.password);
-      delete (updates as any).password;
+    const { password, ...fields } = req.body;
+    const updates: Partial<User> = { ...fields, updatedAt: new Date().toISOString() };
+    if (password) {
+      updates.passwordHash = hashPassword(password);
     }
     const updated = userStore.update(req.params.id, updates);
     if (!updated) throw new NotFoundError('User', req.params.id);

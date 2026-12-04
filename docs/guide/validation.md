@@ -8,7 +8,7 @@ Request data is validated automatically based on your schema definitions.
 router.post('/users', {
   body: { name: String(1, 100), email: Email() }
 }, (req, res) => {
-  // req.body has passed validation; req.validatedBody holds the parsed result
+  // req.body holds the parsed body, without unknown fields
   res.json({ id: '1', ...req.validatedBody });
 });
 ```
@@ -154,11 +154,11 @@ The validated/parsed data is available separately:
 router.post('/users', {
   body: createSchema({ name: String(), age: Optional(Number()) })
 }, (req, res) => {
-  req.body             // Original body (may have extra fields)
+  req.body             // Same parsed body (unknown fields stripped)
   req.validatedBody    // Parsed body (types coerced, defaults applied)
   req.validatedQuery   // Parsed query params
   req.validatedParams  // Parsed path params
 });
 ```
 
-Zod strips unknown fields from the `validated*` values by default. `req.body`, `req.query` and `req.params` are left unchanged. Types are not coerced: query and path values are strings, so use `z.coerce.number()` to accept them as numbers.
+Once every target passes, `req.body` is replaced with the parsed body, so unknown fields are stripped and defaults are applied. Use `z.looseObject()` to keep unknown fields. `before` middleware still sees the body as received. `req.query` and `req.params` are left unchanged; use `req.validatedQuery` and `req.validatedParams` for the parsed values. Types are not coerced: query and path values are strings, so use `z.coerce.number()` to accept them as numbers.

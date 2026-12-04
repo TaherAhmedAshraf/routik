@@ -74,6 +74,11 @@ export function createValidatorMiddleware(routeSchema: RouteSchema) {
         (req as any).validatedParams = result.data;
       }
     }
+    // Replaced only once every target has passed. Unknown fields are gone from
+    // here on. query and params stay as received (req.query is a getter in Express 5).
+    if (normalized.body) {
+      req.body = (req as any).validatedBody;
+    }
     next();
   };
 }
