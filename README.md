@@ -220,7 +220,7 @@ After validation, access the validated data:
 router.post('/users', {
   body: createSchema({ name: String(), email: Email() })
 }, (req, res) => {
-  // req.body - original body, unchanged (may contain unknown fields)
+  // req.body - the parsed body: unknown fields stripped, defaults applied
   // req.validatedBody - the validated & parsed body
   // req.validatedQuery - validated query params
   // req.validatedParams - validated path params
