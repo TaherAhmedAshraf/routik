@@ -11,20 +11,24 @@ export class ZodRouter {
   private globalMiddlewares: RequestHandler[];
 
   constructor(config: RouterConfig = {}) {
-    this.router = Router();
+    // mergeParams lets a mounted sub-router read params from its mount path
+    this.router = Router({ mergeParams: true });
     this.config = config;
     this.openApiBuilder = new OpenApiBuilder(config);
     this.globalMiddlewares = [];
   }
 
   use(path: string, subRouter: ZodRouter): void;
+  use(subRouter: ZodRouter): void;
   use(...handlers: RequestHandler[]): void;
+  use(path: string, ...handlers: RequestHandler[]): void;
   use(...args: any[]): void {
-    if (typeof args[0] === 'string' && args[1] instanceof ZodRouter) {
-      const [path, subRouter] = args;
-      this.router.use(path, subRouter.getRouter());
-      const subSpec = subRouter.getSpec() as { paths?: any };
-      this.openApiBuilder.mergeFrom(subSpec.paths || {}, path);
+    const path: string = typeof args[0] === 'string' ? args[0] : '';
+    const rest = typeof args[0] === 'string' ? args.slice(1) : args;
+    if (rest.length === 1 && rest[0] instanceof ZodRouter) {
+      const subRouter: ZodRouter = rest[0];
+      this.router.use(path || '/', subRouter.getRouter());
+      this.openApiBuilder.mount(path, subRouter.openApiBuilder);
     } else {
       this.router.use(...args);
     }
@@ -34,7 +38,7 @@ export class ZodRouter {
     this.globalMiddlewares.push(...handlers);
   }
 
-  private registerRoute(method: HttpMethod, path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  private registerRoute(method: HttpMethod, path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     let schema: RouteSchema | undefined;
     let routeHandlers: RequestHandler[];
 
@@ -77,31 +81,31 @@ export class ZodRouter {
     }
   }
 
-  get(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  get(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('get', path, schemaOrHandler, ...handlers);
   }
 
-  post(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  post(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('post', path, schemaOrHandler, ...handlers);
   }
 
-  put(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  put(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('put', path, schemaOrHandler, ...handlers);
   }
 
-  patch(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  patch(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('patch', path, schemaOrHandler, ...handlers);
   }
 
-  delete(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  delete(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('delete', path, schemaOrHandler, ...handlers);
   }
 
-  head(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  head(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('head', path, schemaOrHandler, ...handlers);
   }
 
-  options(path: string, schemaOrHandler: RouteSchema | RequestHandler, ...handlers: RequestHandler[]): void {
+  options(path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     this.registerRoute('options', path, schemaOrHandler, ...handlers);
   }
 
@@ -110,7 +114,9 @@ export class ZodRouter {
   }
 
   mountDocs(path: string, app: Application): void {
-    app.use(path, swaggerUi.serve, swaggerUi.setup(this.getSpec()));
+    // serveFiles keeps each mount's spec separate; swaggerUi.serve shares one
+    const spec = this.getSpec();
+    app.use(path, swaggerUi.serveFiles(spec), swaggerUi.setup(spec));
   }
 
   getRouter(): Router {

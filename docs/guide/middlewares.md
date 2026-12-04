@@ -21,7 +21,7 @@ Run BEFORE validation — useful for auth/fail-fast:
 
 ```typescript
 router.post('/admin/users', {
-  body: { name: 'string' },
+  body: { name: String() },
   before: [authRequired, adminRequired]   // Auth runs BEFORE validation
 }, handler);
 ```
@@ -59,7 +59,7 @@ Run AFTER validation but BEFORE handler — useful for logging, audit, metrics:
 
 ```typescript
 router.post('/users', {
-  body: { name: 'string' },
+  body: { name: String() },
   after: [auditLogger],
   meta: { summary: 'Create user' }
 }, handler);

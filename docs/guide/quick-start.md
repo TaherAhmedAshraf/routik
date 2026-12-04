@@ -48,7 +48,7 @@ router.post('/users', {
   }
 }, (req, res) => {
   // req.body is validated
-  res.status(201).json({ id: '123', ...req.body });
+  res.status(201).json({ id: '123', ...req.validatedBody });
 });
 
 router.get('/users', {

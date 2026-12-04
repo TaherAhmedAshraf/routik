@@ -16,7 +16,7 @@ router.post('/users', {
   body: { name: String(), email: Email() },
   meta: { summary: 'Create user', tags: ['users'] }
 }, (req, res) => {
-  res.status(201).json({ id: '1', ...req.body });
+  res.status(201).json({ id: '1', ...req.validatedBody });
 });
 
 // List
@@ -40,7 +40,7 @@ router.put('/users/:id', {
   body: { name: Optional(String()), email: Optional(Email()) },
   meta: { summary: 'Update user', tags: ['users'] }
 }, (req, res) => {
-  res.json({ id: req.params.id, ...req.body });
+  res.json({ id: req.params.id, ...req.validatedBody });
 });
 
 // Delete

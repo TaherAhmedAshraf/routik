@@ -90,7 +90,7 @@ router.get(
       products = products.filter(p => p.category === category);
     }
     if (search) {
-      const q = String(search).toLowerCase();
+      const q = globalThis.String(search).toLowerCase();
       products = products.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
     }
 
