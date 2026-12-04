@@ -1,3 +1,8 @@
+---
+title: "Quick Start: Build a Validated Express API"
+description: "Build a validated Express API in minutes with routik: set up a router, define schemas, handle errors and serve Swagger UI."
+---
+
 # Quick Start
 
 Build your first API with routik in minutes.
@@ -5,7 +10,7 @@ Build your first API with routik in minutes.
 ## Installation
 
 ```bash
-npm install routik
+npm install routik express zod
 ```
 
 ## Basic Setup

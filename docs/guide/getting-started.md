@@ -1,3 +1,8 @@
+---
+title: "Introduction: Zod Validation and OpenAPI for Express"
+description: "Learn what routik adds to Express: request validation with Zod or type builders, and OpenAPI documentation generated from the same route schemas."
+---
+
 # Introduction
 
 routik adds **Zod validation** and **OpenAPI docs** to Express.

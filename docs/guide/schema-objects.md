@@ -1,3 +1,8 @@
+---
+title: "Nested Object and Array Validation"
+description: "Validate nested objects, arrays of objects, records and arbitrary JSON in Express requests with routik schemas."
+---
+
 # Objects & Arrays
 
 ## Objects

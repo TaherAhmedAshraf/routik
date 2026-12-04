@@ -1,3 +1,8 @@
+---
+title: "Union Type Validation"
+description: "Use Union() in routik to accept one of several types or object shapes in an Express request."
+---
+
 # Unions
 
 Combine multiple types into one — a value must match at least one of the options.

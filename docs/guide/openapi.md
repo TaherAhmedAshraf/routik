@@ -1,3 +1,8 @@
+---
+title: "Generate OpenAPI 3.1 and Swagger UI from Express Routes"
+description: "Generate an OpenAPI 3.1 spec and serve Swagger UI from your Express routes with routik, including security schemes and response schemas."
+---
+
 # OpenAPI & Swagger
 
 Your API documentation is generated automatically from route definitions.
