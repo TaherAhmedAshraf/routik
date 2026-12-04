@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- OpenAPI request bodies are marked `required` unless the schema is optional.
+- Optional, patterned and wildcard Express paths (`:id?`, `:id(\\d+)`, `{.:ext}`, `*rest`) become valid OpenAPI paths.
+- Security schemes configured on mounted sub-routers appear in the spec.
+- When two routes share a method and path, the spec documents the first one, which is the one Express runs.
+
 ## 1.0.0-beta.4
 
 ### Fixed

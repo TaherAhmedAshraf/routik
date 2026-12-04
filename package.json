@@ -5,7 +5,8 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "repository": {
-    "url": "https://github.com/TaherAhmedAshraf/routik"
+    "type": "git",
+    "url": "git+https://github.com/TaherAhmedAshraf/routik.git"
   },
   "homepage": "https://routik.taher.one/",
   "files": [
