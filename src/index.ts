@@ -32,6 +32,7 @@ export { OpenApiBuilder } from "./openapi";
 export {
   RouterConfig,
   RouteSchema,
+  SchemaInput,
   RouteMeta,
   RegisteredRoute,
   HttpMethod,

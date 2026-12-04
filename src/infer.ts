@@ -1,4 +1,4 @@
-import { z, ZodType, ZodObject, ZodOptional, ZodNullable, ZodArray, ZodUnion, ZodDefault, ZodTypeAny } from 'zod';
+import { z, ZodType, ZodObject } from 'zod';
 
 type StringSchema = { type: 'string'; min?: number; max?: number; email?: boolean; url?: boolean; uuid?: boolean; regex?: RegExp; default?: any };
 type NumberSchema = { type: 'number'; min?: number; max?: number; int?: boolean; positive?: boolean; negative?: boolean; default?: any };
@@ -177,17 +177,17 @@ export const Undefined = undefined_;
 export const Custom = custom;
 
 /**
- * Detects Zod schemas by shape, so schemas created by a second installed copy of
- * Zod 3 are recognised too. Zod 4 schemas are rejected because they would not be
+ * Detects Zod 4 schemas by shape, so schemas created by a second installed copy
+ * are recognised too. Zod 3 schemas are rejected because they would not be
  * documented or reported correctly.
  */
 export function isZodSchema(value: any): value is ZodType<any> {
-  if (value instanceof ZodType) return true;
   if (!value || typeof value !== 'object') return false;
-  if ('_zod' in value) {
-    throw new TypeError('routik: Zod 4 schemas are not supported, use Zod 3');
+  if (value._zod) return typeof value.safeParse === 'function';
+  if (typeof value._def?.typeName === 'string') {
+    throw new TypeError('routik: Zod 3 schemas are not supported, use Zod 4');
   }
-  return typeof value.safeParse === 'function' && typeof value._def?.typeName === 'string';
+  return false;
 }
 
 function invalidDefinition(path: string, reason: string): never {
@@ -277,16 +277,18 @@ function normalizeProperties(definition: Record<string, any>, path: string): Rec
   return properties;
 }
 
+const isoDate = z.union([z.iso.datetime({ offset: true }), z.iso.date()]);
+
 function schemaToZod(field: SchemaDefinition): ZodType<any> {
   switch (field.type) {
     case 'string': {
-      let s: ZodType<any> = z.string();
-      if (field.email) s = (s as any).email();
-      else if (field.url) s = (s as any).url();
-      else if (field.uuid) s = (s as any).uuid();
-      else if (field.regex) s = (s as any).regex(field.regex);
-      if (field.min !== undefined) s = (s as any).min(field.min);
-      if (field.max !== undefined) s = (s as any).max(field.max);
+      let s: any = field.email ? z.email()
+        : field.url ? z.url()
+        : field.uuid ? z.uuid()
+        : z.string();
+      if (field.regex && !(field.email || field.url || field.uuid)) s = s.regex(field.regex);
+      if (field.min !== undefined) s = s.min(field.min);
+      if (field.max !== undefined) s = s.max(field.max);
       if (field.default !== undefined) s = s.default(field.default);
       return s;
     }
@@ -307,10 +309,11 @@ function schemaToZod(field: SchemaDefinition): ZodType<any> {
       return z.boolean();
     }
     case 'date': {
-      let s: ZodType<any> = z.date();
-      if (field.min) s = (s as any).min(field.min);
-      if (field.max) s = (s as any).max(field.max);
-      return s;
+      let s = z.date();
+      if (field.min) s = s.min(field.min);
+      if (field.max) s = s.max(field.max);
+      // JSON, query strings and params carry dates as text
+      return z.preprocess(value => (typeof value === 'string' && isoDate.safeParse(value).success ? new Date(value) : value), s);
     }
     case 'enum':
       return z.enum(field.values as [string, ...string[]]);
