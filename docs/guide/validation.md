@@ -1,3 +1,8 @@
+---
+title: "Express Request Validation and Error Handling"
+description: "How routik validates params, query and body, replaces req.body with the parsed value and reports 400 errors to your Express error handler."
+---
+
 # Validation
 
 Request data is validated automatically based on your schema definitions.

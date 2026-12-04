@@ -1,3 +1,8 @@
+---
+title: "Optional Fields, Defaults and Enums"
+description: "Make fields optional, set default values and restrict input to enum values in routik request schemas."
+---
+
 # Optional & Enum
 
 ## Optional

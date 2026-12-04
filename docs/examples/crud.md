@@ -1,3 +1,8 @@
+---
+title: "Express CRUD API Example with Validation"
+description: "A complete Express CRUD API example using routik for request validation and automatic Swagger documentation."
+---
+
 # CRUD API Example
 
 ## app.ts

@@ -1,3 +1,8 @@
+---
+title: "Express Sub-router API Example"
+description: "Example of an Express API split into routik sub-routers with one shared Swagger UI."
+---
+
 # Full API with Sub-routers
 
 ## Structure

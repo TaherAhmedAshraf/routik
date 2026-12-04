@@ -1,3 +1,8 @@
+---
+title: "Schema Types for Express Request Validation"
+description: "Define request schemas in routik with type builders such as String() and Number(), or with plain Zod schemas."
+---
+
 # Schema Types
 
 Define what data your API accepts.

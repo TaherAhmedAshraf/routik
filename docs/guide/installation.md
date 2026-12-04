@@ -1,3 +1,8 @@
+---
+title: "Installation"
+description: "Install routik with Express and Zod. Requirements: Node.js 18+, Express 4 or 5, Zod 4, and TypeScript 5.5+ for TypeScript projects."
+---
+
 # Installation
 
 ## Requirements

@@ -1,3 +1,8 @@
+---
+title: "Your First Validated Express Route"
+description: "Build a first Express route with routik: validate the request body, return the parsed data and open the generated Swagger UI docs."
+---
+
 # First Route
 
 ## Complete Example

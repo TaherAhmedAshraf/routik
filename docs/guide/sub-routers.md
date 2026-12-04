@@ -1,3 +1,8 @@
+---
+title: "Express Sub-routers with a Merged OpenAPI Spec"
+description: "Split an Express API into several routik routers, mount them at any path and get a single merged OpenAPI document."
+---
+
 # Sub-routers
 
 Split your API into files.

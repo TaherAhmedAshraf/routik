@@ -1,3 +1,8 @@
+---
+title: "String, Number and Boolean Schema Types"
+description: "Basic routik type builders: strings, numbers, booleans and common formats such as email, URL and UUID, with length and range limits."
+---
+
 # Basic Types
 
 ## String

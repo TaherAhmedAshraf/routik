@@ -1,3 +1,8 @@
+---
+title: "Type Builders Reference"
+description: "Reference for every routik type builder, including String, Number, Email, DateTime, Enum, Optional, Array, Union, Record and createSchema."
+---
+
 # Type Builders
 
 Build validation schemas with the Type Builder API.

@@ -1,3 +1,8 @@
+---
+title: "Production Express API Example with Auth and RBAC"
+description: "A larger Express example with authentication, role-based access, pagination, sub-routers and generated OpenAPI docs using routik."
+---
+
 # Production-Grade API
 
 Full-featured backend demonstrating auth, RBAC, pagination, sub-routers, before/after hooks, and auto-generated OpenAPI docs with security schemes.

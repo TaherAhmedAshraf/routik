@@ -1,3 +1,8 @@
+---
+title: "Express Middleware: Global, Before and After Hooks"
+description: "Run Express middleware before or after validation with routik, and protect routers and sub-routers with useGlobal()."
+---
+
 # Middlewares
 
 Middleware hooks let you run code before validation (auth, rate limiting) or after validation (logging, audit).

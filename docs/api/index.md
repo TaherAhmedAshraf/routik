@@ -1,3 +1,8 @@
+---
+title: "API Reference"
+description: "routik API reference: createRouter, route methods, the schema object, router methods, validation errors and middleware order."
+---
+
 # API Reference
 
 ## createRouter(config?)
