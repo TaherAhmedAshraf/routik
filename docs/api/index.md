@@ -68,6 +68,7 @@ router.get('/health', [middleware1, middleware2], (req, res) => res.json({ ok: t
   body: Schema,       // Request body: createSchema({ name: String() })
   meta: {
     summary: string,           // Shown in Swagger UI
+    description?: string,      // Longer text
     tags: string[],            // Group endpoints
     security?: [{ bearerAuth: [] }],  // Override per-route
     responses?: {
@@ -167,7 +168,7 @@ app.use((err: ValidationError, req, res, next) => {
   if (err.status === 400) {
     return res.status(400).json({
       error: err.message,             // "Validation failed"
-      errors: err.errors              // [{ path: 'email', message: 'Invalid email', code: 'invalid_string' }]
+      errors: err.errors              // [{ path: 'email', message: 'Invalid email address', code: 'invalid_format' }]
     });
   }
   next(err);

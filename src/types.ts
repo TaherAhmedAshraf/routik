@@ -4,6 +4,7 @@ import { RequestHandler } from 'express';
 
 export interface RouteMeta {
   summary?: string;
+  description?: string;
   tags?: string[];
   security?: SecurityRequirement[];
   responses?: Record<string, ResponseSchema>;

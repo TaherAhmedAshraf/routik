@@ -3,25 +3,24 @@
 ## Requirements
 
 - Node.js 18+
-- Express 4+
+- Express 4 or 5
+- Zod 4.6.7+
 
 ## Install
 
 ```bash
-npm install routik
+npm install routik express zod
 ```
 
-## peerDependency
-
-This package requires Express as a peer dependency:
-
-```bash
-npm install express
-```
+Express and Zod are peer dependencies, so your app and routik share one copy of each.
 
 ## TypeScript
 
-This is a TypeScript project. No additional types needed.
+Use TypeScript 5.5 or newer and install the Express types:
+
+```bash
+npm install -D typescript @types/express
+```
 
 ## Next
 
