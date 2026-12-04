@@ -16,10 +16,11 @@
   },
   "scripts": {
     "prepare": "tsc",
+    "prepublishOnly": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && npm run lint && npm test && npm run build",
     "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && tsc -p tsconfig.example.json",
     "start": "tsx example/app.ts",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",

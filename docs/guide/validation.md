@@ -8,8 +8,8 @@ Request data is validated automatically based on your schema definitions.
 router.post('/users', {
   body: { name: String(1, 100), email: Email() }
 }, (req, res) => {
-  // req.body is ALREADY validated when this runs
-  res.json({ id: '1', ...req.body });
+  // req.body has passed validation; req.validatedBody holds the parsed result
+  res.json({ id: '1', ...req.validatedBody });
 });
 ```
 
@@ -161,4 +161,4 @@ router.post('/users', {
 });
 ```
 
-Zod strips unknown fields by default, and applies type coercion (e.g., string `"123"` → number `123`).
+Zod strips unknown fields from the `validated*` values by default. `req.body`, `req.query` and `req.params` are left unchanged. Types are not coerced: query and path values are strings, so use `z.coerce.number()` to accept them as numbers.

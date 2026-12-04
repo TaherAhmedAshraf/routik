@@ -52,7 +52,7 @@ router.get(
 
     const { search, role } = req.query as any;
     if (search) {
-      const q = String(search).toLowerCase();
+      const q = globalThis.String(search).toLowerCase();
       users = users.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
     }
     if (role) {

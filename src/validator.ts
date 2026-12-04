@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodType, ZodError, ZodObject } from 'zod';
-import { RouteSchema, NormalizedRouteSchema, isTypeWrapper } from './types';
+import { ZodType, ZodError } from 'zod';
+import { RouteSchema, NormalizedRouteSchema } from './types';
 import { createSchema, maybeParseType } from './infer';
 
 interface ValidationTarget {
@@ -29,20 +29,10 @@ function formatZodError(error: ZodError): ValidationError {
 }
 
 function normalizeToZod(value: any): ZodType<any> | undefined {
-  if (!value) return undefined;
-
-  const typeResult = maybeParseType(value);
-  if (typeResult) {
-    return typeResult;
-  }
-
-  if (typeof value === 'object' && !Array.isArray(value) && value !== null) {
-    try {
-      return createSchema(value);
-    } catch {}
-  }
-
-  return undefined;
+  if (value === undefined) return undefined;
+  // Anything that cannot be turned into a schema throws here, at registration,
+  // rather than leaving the route unvalidated.
+  return maybeParseType(value) ?? createSchema(value);
 }
 
 export function normalizeSchema(schema: RouteSchema): NormalizedRouteSchema {

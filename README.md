@@ -1,12 +1,12 @@
 # routik
 
-> **⚠️ Beta Notice:** routik is currently in **beta** (`1.0.0-beta.1`). It is not yet production-ready and no guarantees are made about API stability or behavior. Use at your own risk.
+> **⚠️ Beta Notice:** routik is currently in **beta** (`1.0.0-beta.2`). It is not yet production-ready and no guarantees are made about API stability or behavior. Use at your own risk.
 
 Express router wrapper with built-in Zod validation and automatic OpenAPI 3.x documentation generation.
 
 ## Features
 
-- **Type-safe validation** — Define schemas using the Type builder API, shorthand strings, or raw Zod
+- **Type-safe validation** — Define schemas using the Type builder API, or raw Zod
 - **Automatic OpenAPI docs** — Routes automatically generate OpenAPI 3.1 specs
 - **Swagger UI** — Mount docs at any path with `mountDocs()`
 - **Deep nesting** — Inline nested objects without extra syntax
@@ -44,7 +44,7 @@ router.post('/users', {
   },
   meta: { summary: 'Create user', tags: ['users'] }
 }, (req, res) => {
-  res.status(201).json({ id: '123', ...req.body });
+  res.status(201).json({ id: '123', ...req.validatedBody });
 });
 
 app.use(router.getRouter());
@@ -204,7 +204,7 @@ Run middleware before or after validation:
 
 ```typescript
 router.post('/users', {
-  body: { name: 'string' },
+  body: { name: String() },
   before: [authMiddleware],      // Runs before validation
   after: [logMiddleware]          // Runs after validation, before handler
 }, (req, res) => {
@@ -220,7 +220,7 @@ After validation, access the validated data:
 router.post('/users', {
   body: createSchema({ name: String(), email: Email() })
 }, (req, res) => {
-  // req.body - original body (may be mutated by Zod)
+  // req.body - original body, unchanged (may contain unknown fields)
   // req.validatedBody - the validated & parsed body
   // req.validatedQuery - validated query params
   // req.validatedParams - validated path params
@@ -335,7 +335,7 @@ router.post('/users', {
   body: createUserSchema,
   meta: { summary: 'Create user', tags: ['users'] }
 }, (req, res) => {
-  res.status(201).json({ id: '123', ...req.body });
+  res.status(201).json({ id: '123', ...req.validatedBody });
 });
 
 router.put('/users/:id', {
@@ -343,7 +343,7 @@ router.put('/users/:id', {
   body: updateUserSchema,
   meta: { summary: 'Update user', tags: ['users'] }
 }, (req, res) => {
-  res.json({ id: req.params.id, ...req.body });
+  res.json({ id: req.params.id, ...req.validatedBody });
 });
 
 router.delete('/users/:id', {

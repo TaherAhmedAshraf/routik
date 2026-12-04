@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 16+
+- Node.js 18+
 - Express 4+
 
 ## Install

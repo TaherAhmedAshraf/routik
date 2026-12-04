@@ -17,6 +17,14 @@ export interface SecurityRequirement {
   [scheme: string]: string[];
 }
 
+declare module 'express-serve-static-core' {
+  interface Request {
+    validatedBody?: any;
+    validatedQuery?: any;
+    validatedParams?: any;
+  }
+}
+
 export interface RouterConfig {
   info?: {
     title?: string;
@@ -39,6 +47,7 @@ export interface SecurityScheme {
   in?: string;
   name?: string;
   flows?: Record<string, any>;
+  openIdConnectUrl?: string;
 }
 
 export interface TypeWrapper {

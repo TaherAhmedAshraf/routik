@@ -1,5 +1,6 @@
 import { zodToJsonSchema } from 'zod-to-json-schema';
-import { ZodObject, ZodType } from 'zod';
+import { ZodType } from 'zod';
+import { isZodSchema } from './infer';
 import {
   RouterConfig,
   RegisteredRoute,
@@ -14,6 +15,7 @@ interface JsonSchema {
 export class OpenApiBuilder {
   private config: RouterConfig;
   private routes: RegisteredRoute[] = [];
+  private mounts: Array<{ prefix: string; builder: OpenApiBuilder }> = [];
 
   constructor(config: RouterConfig = {}) {
     this.config = config;
@@ -23,8 +25,20 @@ export class OpenApiBuilder {
     this.routes.push(route);
   }
 
+  /** Routes of this builder and of everything mounted on it, with prefixes applied. */
   getRoutes(): RegisteredRoute[] {
-    return [...this.routes];
+    const mounted = this.mounts.flatMap(({ prefix, builder }) =>
+      builder.getRoutes().map(route => ({
+        ...route,
+        path: route.path === '/' ? prefix || '/' : prefix + route.path,
+      }))
+    );
+    return [...this.routes, ...mounted];
+  }
+
+  /** Includes another builder's routes. Routes it gains later are included too. */
+  mount(prefix: string, builder: OpenApiBuilder): void {
+    this.mounts.push({ prefix: prefix.replace(/\/$/, ''), builder });
   }
 
   mergeFrom(otherPaths: JsonSchema, basePath: string = ''): void {
@@ -66,14 +80,18 @@ export class OpenApiBuilder {
   }
 
   private convertSchema(schema: ZodType<any>): JsonSchema {
-    return zodToJsonSchema(schema as any, { target: 'openApi3' }) as JsonSchema;
+    // OpenAPI 3.1 uses JSON Schema. Refs are inlined because a ref relative to
+    // this schema's root would not resolve inside the full document.
+    const { $schema, ...result } = zodToJsonSchema(schema as any, {
+      target: 'jsonSchema7',
+      $refStrategy: 'none',
+    }) as JsonSchema;
+    return result;
   }
 
   private buildPathParameters(paramsSchema: ZodType<any> | undefined, path: string): JsonSchema[] {
-    if (!paramsSchema) return [];
-
     const paramNamesInPath = (path.match(/:\w+/g) || []).map(p => p.slice(1));
-    const schemaObj = this.convertSchema(paramsSchema);
+    const schemaObj = paramsSchema ? this.convertSchema(paramsSchema) : {};
     const params = schemaObj.properties || {};
 
     return paramNamesInPath.map(name => ({
@@ -87,7 +105,7 @@ export class OpenApiBuilder {
   private buildRequestBody(bodySchema: ZodType<any> | undefined): JsonSchema | undefined {
     if (!bodySchema) return undefined;
 
-    const schema = bodySchema instanceof ZodType 
+    const schema = isZodSchema(bodySchema)
       ? this.convertSchema(bodySchema) 
       : bodySchema;
     return {
@@ -126,6 +144,8 @@ export class OpenApiBuilder {
         return { type: 'apiKey', in: scheme.in, name: scheme.name };
       case 'oauth2':
         return { type: 'oauth2', flows: scheme.flows };
+      case 'openIdConnect':
+        return { type: 'openIdConnect', openIdConnectUrl: scheme.openIdConnectUrl };
       default:
         return {};
     }
@@ -144,7 +164,7 @@ export class OpenApiBuilder {
 
     const paths: JsonSchema = {};
 
-    for (const route of this.routes) {
+    for (const route of this.getRoutes()) {
       const { method, path, schema } = route;
       const routeMeta = schema?.meta || {};
       const openApiPath = this.expressPathToOpenApi(path);
@@ -181,33 +201,18 @@ export class OpenApiBuilder {
 
       let querySchema: JsonSchema | undefined;
       if (schema?.query) {
-        if (schema.query instanceof ZodType) {
-          querySchema = this.convertSchema(schema.query);
-        } else if (typeof schema.query === 'object' && (schema.query as any)._def) {
-          querySchema = this.convertSchema(schema.query as ZodType<any>);
-        } else if (typeof schema.query === 'object') {
-          querySchema = schema.query as JsonSchema;
-        }
+        querySchema = isZodSchema(schema.query)
+          ? this.convertSchema(schema.query)
+          : (schema.query as unknown as JsonSchema);
       }
-      if (querySchema && querySchema.properties) {
-        const queryParams = Object.entries(querySchema.properties).map(([name, schema]) => ({
+      if (querySchema?.properties) {
+        const queryParams = Object.entries(querySchema.properties).map(([name, s]) => ({
           name,
           in: 'query' as const,
-          required: !querySchema.required?.includes(name),
-          schema,
+          required: querySchema!.required?.includes(name) ?? false,
+          schema: s,
         }));
         operation.parameters = [...(operation.parameters || []), ...queryParams];
-      } else if (schema?.query && typeof schema.query === 'object' && !schema.query._def) {
-        const q = schema.query as any;
-        if (q.properties) {
-          const queryParams = Object.entries(q.properties).map(([name, s]: [string, any]) => ({
-            name,
-            in: 'query' as const,
-            required: q.required?.includes(name),
-            schema: s,
-          }));
-          operation.parameters = [...(operation.parameters || []), ...queryParams];
-        }
       }
 
       paths[openApiPath][method] = operation;

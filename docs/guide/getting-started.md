@@ -17,7 +17,7 @@ router.post('/users', {
   meta: { summary: 'Create user' }
 }, (req, res) => {
   // req.body is validated!
-  res.json({ id: '1', ...req.body });
+  res.json({ id: '1', ...req.validatedBody });
 });
 ```
 

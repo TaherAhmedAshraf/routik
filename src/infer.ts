@@ -176,107 +176,105 @@ export const Void = void_;
 export const Undefined = undefined_;
 export const Custom = custom;
 
-function normalizeToSchemaDefinition(value: any, isRequired: boolean = true): SchemaDefinition {
-  if (!value) {
-    return { type: 'any' };
+/**
+ * Detects Zod schemas by shape, so schemas created by a second installed copy of
+ * Zod 3 are recognised too. Zod 4 schemas are rejected because they would not be
+ * documented or reported correctly.
+ */
+export function isZodSchema(value: any): value is ZodType<any> {
+  if (value instanceof ZodType) return true;
+  if (!value || typeof value !== 'object') return false;
+  if ('_zod' in value) {
+    throw new TypeError('routik: Zod 4 schemas are not supported, use Zod 3');
   }
+  return typeof value.safeParse === 'function' && typeof value._def?.typeName === 'string';
+}
 
-  if (value instanceof ZodType) {
+function invalidDefinition(path: string, reason: string): never {
+  throw new TypeError(`routik: invalid schema definition at "${path || '<root>'}": ${reason}`);
+}
+
+function normalizeToSchemaDefinition(value: any, path: string = ''): SchemaDefinition {
+  if (isZodSchema(value)) {
     return { type: 'custom', schema: value };
   }
 
   if (typeof value === 'function') {
     const meta = (value as any)._zodMeta;
-    if (meta instanceof ZodType) {
+    if (isZodSchema(meta)) {
       return { type: 'custom', schema: meta };
     }
-    return { type: 'any' };
+    return invalidDefinition(path, 'got a function, did you forget to call the type builder, e.g. String()?');
   }
 
   if (globalThis.Array.isArray(value)) {
     if (value.length === 0) {
       return { type: 'array', inner: { type: 'any' } };
     }
-    const first = normalizeToSchemaDefinition(value[0], true);
-    if (value.length === 1) {
-      return { type: 'array', inner: first };
+    if (value.length > 1) {
+      return invalidDefinition(path, 'array shorthand takes one item schema, use Union() for several');
     }
-    const allSame = value.every((item: any) => {
-      const normalized = normalizeToSchemaDefinition(item, true);
-      return normalized.type === first.type ||
-        (normalized.type === 'custom' && first.type === 'custom');
-    });
-    if (allSame) {
-      return { type: 'array', inner: first };
-    }
-    return { type: 'array', inner: first };
+    return { type: 'array', inner: normalizeToSchemaDefinition(value[0], `${path}[]`) };
   }
 
-  if (typeof value === 'object') {
-    if ('type' in value && typeof (value as any).type === 'string') {
-      const typed = value as any;
-      if (['optional', 'nullable', 'array'].includes(typed.type) && typed.inner) {
-        return { ...typed, inner: normalizeToSchemaDefinition(typed.inner, true) } as SchemaDefinition;
+  if (value && typeof value === 'object') {
+    if (typeof value.type === 'string') {
+      switch (value.type) {
+        case 'optional':
+        case 'nullable':
+        case 'array':
+          return { ...value, inner: normalizeToSchemaDefinition(value.inner, path) };
+        case 'union':
+          if (!globalThis.Array.isArray(value.options) || value.options.length === 0) {
+            return invalidDefinition(path, 'union needs at least one option');
+          }
+          return { ...value, options: value.options.map((o: any) => normalizeToSchemaDefinition(o, path)) };
+        case 'record':
+          return {
+            ...value,
+            valueType: normalizeToSchemaDefinition(value.valueType, path),
+            ...(value.keyType && { keyType: normalizeToSchemaDefinition(value.keyType, path) }),
+          };
+        case 'object':
+          return { ...value, properties: normalizeProperties(value.properties || {}, path) };
+        case 'string':
+        case 'number':
+        case 'boolean':
+        case 'date':
+        case 'enum':
+        case 'literal':
+        case 'json':
+        case 'any':
+        case 'never':
+        case 'void':
+        case 'undefined':
+        case 'custom':
+          return value as SchemaDefinition;
+        default:
+          return invalidDefinition(path, `unknown type "${value.type}"`);
       }
-      if (typed.type === 'union' && globalThis.Array.isArray(typed.options)) {
-        return { ...typed, options: typed.options.map((o: any) => normalizeToSchemaDefinition(o, true)) } as SchemaDefinition;
-      }
-      if (typed.type === 'record') {
-        const result: any = { ...typed };
-        if (typed.valueType) result.valueType = normalizeToSchemaDefinition(typed.valueType, true);
-        if (typed.keyType) result.keyType = normalizeToSchemaDefinition(typed.keyType, true);
-        return result as SchemaDefinition;
-      }
-      return value as SchemaDefinition;
     }
 
     if ('_zodMeta' in value) {
-      return { type: 'custom', schema: (value as any)._zodMeta };
+      return { type: 'custom', schema: value._zodMeta };
     }
 
-    const properties: Record<string, SchemaDefinition> = {};
-    const required: string[] = [];
-
-    for (const [key, val] of Object.entries(value)) {
-      const isValRequired = isRequired && val !== undefined && val !== null;
-      properties[key] = normalizeToSchemaDefinition(val, isValRequired);
-
-      if (isValRequired && !isOptionalField(val)) {
-        required.push(key);
-      }
-    }
-
-    return { type: 'object', properties, ...(required.length > 0 && { required }) };
+    return { type: 'object', properties: normalizeProperties(value, path) };
   }
 
-  if (typeof value === 'string') {
-    if (value === 'any') return { type: 'any' };
-    if (value === 'never') return { type: 'never' };
-    if (value === 'void') return { type: 'void' };
-    if (value === 'undefined') return { type: 'undefined' };
+  if (value === 'any' || value === 'never' || value === 'void' || value === 'undefined') {
+    return { type: value };
   }
 
-  return { type: 'any' };
+  return invalidDefinition(path, `unsupported value ${JSON.stringify(value)}, use a type builder or a Zod schema`);
 }
 
-function isOptionalField(value: any): boolean {
-  if (!value) return true;
-  if (typeof value === 'function' && (value as any)._zodMeta) {
-    const meta = (value as any)._zodMeta;
-    if (meta && typeof meta === 'object' && '_def' in meta) {
-      const def = meta._def as any;
-      if (def && (def.typeName === 'ZodOptional' || def.typeName === 'ZodDefault')) {
-        return true;
-      }
-    }
+function normalizeProperties(definition: Record<string, any>, path: string): Record<string, SchemaDefinition> {
+  const properties: Record<string, SchemaDefinition> = {};
+  for (const [key, val] of Object.entries(definition)) {
+    properties[key] = normalizeToSchemaDefinition(val, path ? `${path}.${key}` : key);
   }
-  if (typeof value === 'object' && 'type' in value) {
-    const t = (value as any).type;
-    if (t === 'optional' || t === 'nullable' || t === 'any' || t === 'undefined') {
-      return true;
-    }
-  }
-  return false;
+  return properties;
 }
 
 function schemaToZod(field: SchemaDefinition): ZodType<any> {
@@ -289,7 +287,7 @@ function schemaToZod(field: SchemaDefinition): ZodType<any> {
       else if (field.regex) s = (s as any).regex(field.regex);
       if (field.min !== undefined) s = (s as any).min(field.min);
       if (field.max !== undefined) s = (s as any).max(field.max);
-      if (field.default !== undefined) s = z.string().default(field.default);
+      if (field.default !== undefined) s = s.default(field.default);
       return s;
     }
     case 'number': {
@@ -299,7 +297,7 @@ function schemaToZod(field: SchemaDefinition): ZodType<any> {
       else if (field.negative) s = (s as any).negative();
       if (field.min !== undefined) s = (s as any).min(field.min);
       if (field.max !== undefined) s = (s as any).max(field.max);
-      if (field.default !== undefined) s = z.number().default(field.default);
+      if (field.default !== undefined) s = s.default(field.default);
       return s;
     }
     case 'boolean': {
@@ -375,11 +373,8 @@ export function Type<T extends Record<string, any>>(definition: Record<string, a
   _zodMeta: ZodObject<any>;
   _typeInfo?: T;
 } {
-  const normalized = normalizeToSchemaDefinition(definition);
-  const objSchema = normalized as ObjectSchema;
-  const zodSchema = schemaToZod(object(objSchema.properties || {})) as ZodObject<any>;
   return {
-    _zodMeta: zodSchema,
+    _zodMeta: createSchema(definition),
     _typeInfo: undefined as any,
   };
 }
@@ -387,24 +382,13 @@ export function Type<T extends Record<string, any>>(definition: Record<string, a
 export function createSchema<T extends Record<string, any>>(
   definition: Record<string, any>
 ): ZodObject<any> {
-  const normalized = normalizeToSchemaDefinition(definition);
-  if (normalized.type === 'object') {
-    const objSchema = normalized as ObjectSchema;
-    return schemaToZod(object(objSchema.properties || {})) as ZodObject<any>;
-  }
-  return schemaToZod(normalized) as ZodObject<any>;
+  return schemaToZod(normalizeToSchemaDefinition(definition)) as ZodObject<any>;
 }
 
 export function maybeParseType<T>(value: any): ZodType<any> | undefined {
   if (!value) return undefined;
-  if (typeof value === 'object' && '_zodMeta' in value) {
+  if ((typeof value === 'object' || typeof value === 'function') && value._zodMeta) {
     return value._zodMeta as ZodType<any>;
   }
-  if (typeof value === 'function' && (value as any)._zodMeta) {
-    return (value as any)._zodMeta as ZodType<any>;
-  }
-  if (value instanceof ZodType) {
-    return value;
-  }
-  return undefined;
+  return isZodSchema(value) ? value : undefined;
 }

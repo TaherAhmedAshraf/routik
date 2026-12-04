@@ -24,7 +24,7 @@ router.post('/users', {
     tags: ['users']
   }
 }, (req, res) => {
-  res.status(201).json({ id: '1', ...req.body });
+  res.status(201).json({ id: '1', ...req.validatedBody });
 });
 
 // Mount router and docs
