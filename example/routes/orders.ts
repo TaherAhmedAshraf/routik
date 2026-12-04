@@ -122,8 +122,8 @@ router.get(
     },
   },
   (req, res) => {
-    const order = orderStore.find(req.params.id);
-    if (!order) throw new NotFoundError('Order', req.params.id);
+    const order = orderStore.find(req.validatedParams.id);
+    if (!order) throw new NotFoundError('Order', req.validatedParams.id);
     if (order.userId !== req.user!.sub && req.user!.role !== 'admin') {
       throw new ForbiddenError();
     }
@@ -199,10 +199,10 @@ router.patch(
     },
   },
   (req, res) => {
-    const order = orderStore.find(req.params.id);
-    if (!order) throw new NotFoundError('Order', req.params.id);
+    const order = orderStore.find(req.validatedParams.id);
+    if (!order) throw new NotFoundError('Order', req.validatedParams.id);
 
-    const updated = orderStore.update(req.params.id, {
+    const updated = orderStore.update(req.validatedParams.id, {
       status: req.body.status,
       updatedAt: new Date().toISOString(),
     });
@@ -226,11 +226,11 @@ router.delete(
     },
   },
   (req, res) => {
-    const order = orderStore.find(req.params.id);
-    if (!order) throw new NotFoundError('Order', req.params.id);
+    const order = orderStore.find(req.validatedParams.id);
+    if (!order) throw new NotFoundError('Order', req.validatedParams.id);
     if (order.userId !== req.user!.sub) throw new ForbiddenError();
 
-    orderStore.update(req.params.id, {
+    orderStore.update(req.validatedParams.id, {
       status: 'cancelled',
       updatedAt: new Date().toISOString(),
     });

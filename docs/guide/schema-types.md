@@ -29,4 +29,6 @@ body: {
 }
 ```
 
+Don't put type builders inside Zod schemas: `z.object({ name: String() })` throws when the route is registered. Use a plain object, `createSchema()`, or Zod types throughout. Take particular care with `z.record()`: Zod silently ignores a builder passed as its value type, so `z.record(z.string(), Number())` validates string values.
+
 ## Next: [Basic Types](./schema-basic)

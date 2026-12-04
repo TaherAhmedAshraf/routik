@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodType, ZodError } from 'zod';
 import { RouteSchema, NormalizedRouteSchema } from './types';
-import { createSchema, maybeParseType } from './infer';
+import { createSchema, maybeParseType, assertZodTree } from './infer';
 
 interface ValidationTarget {
   schema: ZodType<any>;
@@ -28,18 +28,23 @@ function formatZodError(error: ZodError): ValidationError {
   return err;
 }
 
-function normalizeToZod(value: any): ZodType<any> | undefined {
+function normalizeToZod(value: any, source: string): ZodType<any> | undefined {
   if (value === undefined) return undefined;
   // Anything that cannot be turned into a schema throws here, at registration,
   // rather than leaving the route unvalidated.
-  return maybeParseType(value) ?? createSchema(value);
+  const schema = maybeParseType(value) ?? createSchema(value);
+  assertZodTree(schema, source);
+  return schema;
 }
 
 export function normalizeSchema(schema: RouteSchema): NormalizedRouteSchema {
+  for (const [code, response] of Object.entries(schema.meta?.responses ?? {})) {
+    if (response.schema) assertZodTree(response.schema, `responses.${code}`);
+  }
   return {
-    params: normalizeToZod(schema.params),
-    query: normalizeToZod(schema.query),
-    body: normalizeToZod(schema.body),
+    params: normalizeToZod(schema.params, 'params'),
+    query: normalizeToZod(schema.query, 'query'),
+    body: normalizeToZod(schema.body, 'body'),
     meta: schema.meta,
     before: schema.before,
     after: schema.after,
