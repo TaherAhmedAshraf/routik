@@ -5,7 +5,7 @@ Combine multiple types into one — a value must match at least one of the optio
 ## Union of Literals (Like Enum)
 
 ```typescript
-import { Union, Literal } from 'routik';
+import { Union, Literal, createSchema } from 'routik';
 
 createSchema({
   status: Union([

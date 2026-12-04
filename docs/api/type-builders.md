@@ -72,7 +72,7 @@ See the [Unions guide](../guide/schema-unions) for detailed patterns.
 ### Record Example
 
 ```typescript
-import { Record, Number } from 'routik';
+import { Record, Number, createSchema } from 'routik';
 
 createSchema({
   scores: Record(Number())   // { [key: string]: number }
@@ -82,7 +82,7 @@ createSchema({
 ### Json Example
 
 ```typescript
-import { Json } from 'routik';
+import { Json, createSchema } from 'routik';
 
 createSchema({
   metadata: Json()   // Any JSON value
@@ -144,7 +144,7 @@ createSchema({
 When wrapping in `Optional()`, use the `Array()` builder:
 
 ```typescript
-import { Array, Obj } from 'routik';
+import { Array, Obj, createSchema, String, Optional, Positive } from 'routik';
 
 createSchema({
   tags: Optional(Array(String())),         // string[] or undefined
