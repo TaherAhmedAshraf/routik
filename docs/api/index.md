@@ -123,6 +123,10 @@ adminRouter.delete('/users/:id', { meta: { summary: 'Delete user' } }, handler);
 // Both routes automatically require auth + admin
 ```
 
+`useGlobal()` is also inherited by every router mounted with `use()`. The outermost router's middleware runs first. It applies no matter whether routes, mounts or the `useGlobal()` call come first, and only to requests that match a route.
+
+It does not cover handlers added with `router.use(...)` or directly on `router.getRouter()`, including a router mounted as `parent.use('/x', child.getRouter())`. Mount `child` itself to inherit.
+
 ### Sub-router Mounting
 
 ```typescript

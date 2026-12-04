@@ -36,6 +36,8 @@ app.use(apiRouter.getRouter());
 apiRouter.mountDocs('/docs', app);
 ```
 
+A parent's `useGlobal()` middleware also protects the routes mounted on it. See [Middlewares](./middlewares).
+
 ## Result
 
 Routes are now:

@@ -286,7 +286,7 @@ app.use((err, req, res, next) => {
 router.getRouter()           // Get underlying Express Router
 router.getSpec()              // Get OpenAPI spec as object
 router.mountDocs(path, app)   // Mount Swagger UI at path
-router.useGlobal([...mwares]) // Add global middleware
+router.useGlobal([...mwares]) // Middleware for this router's routes and mounted routers
 router.use(path, subRouter)   // Mount sub-router at path
 ```
 
