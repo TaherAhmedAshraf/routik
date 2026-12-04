@@ -1,6 +1,6 @@
 # routik
 
-> **⚠️ Beta Notice:** routik is currently in **beta** (`1.0.0-beta.2`). It is not yet production-ready and no guarantees are made about API stability or behavior. Use at your own risk.
+> **⚠️ Beta Notice:** routik is currently in **beta** (`1.0.0-beta.3`). The API may still change before `1.0.0`. This release has breaking changes, see the [changelog](https://github.com/TaherAhmedAshraf/routik/blob/master/CHANGELOG.md).
 
 Express router wrapper with built-in Zod validation and automatic OpenAPI 3.x documentation generation.
 
@@ -18,10 +18,12 @@ Express router wrapper with built-in Zod validation and automatic OpenAPI 3.x do
 ## Installation
 
 ```bash
-npm install routik
+npm install routik express zod
 ```
 
-For indept documentation visit: https://routik.taher.one/
+Requires Node.js 18+, Express 4 or 5, and Zod 4.6.7+. TypeScript projects need TypeScript 5.5+ and `@types/express`.
+
+For in-depth documentation visit: https://routik.taher.one/
 
 ## Quick Start
 
@@ -228,6 +230,12 @@ router.post('/users', {
 });
 ```
 
+### Good to Know
+
+- Query and path values are strings. To accept them as numbers, use `z.coerce.number()`; `Number()` rejects them.
+- Call `mountDocs()` after registering all routes. The docs page shows the spec as it was at that moment.
+- Only routes registered with a schema object appear in the spec.
+
 ### Union Types
 
 For union of literal values, use `Union()`:
@@ -247,7 +255,7 @@ app.use((err, req, res, next) => {
   if (err.status === 400) {
     return res.status(400).json({
       error: err.message,      // "Validation failed"
-      errors: err.errors       // [{ path: 'email', message: 'Invalid email' }]
+      errors: err.errors       // [{ path: 'email', message: 'Invalid email address' }]
     });
   }
   next(err);

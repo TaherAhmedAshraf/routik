@@ -19,9 +19,9 @@ Build validation schemas with the Type Builder API.
 |----------|-----------|
 | `Email()` | Valid email address |
 | `Url()` | Valid URL |
-| `Uuid()` | Valid UUID v4 |
+| `Uuid()` | Valid UUID (RFC 4122) |
 | `Regex(/pattern/)` | Custom regex pattern |
-| `DateTime()` | Valid ISO datetime |
+| `DateTime(min?, max?)` | ISO 8601 date, or date-time with offset; parsed to a `Date` |
 
 ## Modifiers
 

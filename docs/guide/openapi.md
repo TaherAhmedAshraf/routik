@@ -23,7 +23,7 @@ const router = createRouter({
   info: { title: 'My API', version: '1.0.0' }
 });
 
-// After mounting routes, mount docs
+// Register every route first: the docs show the spec as it is at this point
 app.use(router.getRouter());
 router.mountDocs('/docs', app);
 
@@ -131,6 +131,8 @@ router.get('/users/:id', {
 }, handler);
 ```
 
+Recursive schemas, and schemas named with `.meta({ id: 'User' })`, are listed under `components.schemas`.
+
 ## Get Raw Spec
 
 ```typescript
@@ -143,7 +145,7 @@ fs.writeFileSync('./openapi.json', JSON.stringify(spec, null, 2));
 
 ## What's Auto-Generated
 
-- Route paths and HTTP methods
+- Route paths and HTTP methods (only for routes registered with a schema object)
 - Request body schemas (from `body`)
 - Query parameter schemas (from `query`)
 - Path parameter schemas (from `params`)

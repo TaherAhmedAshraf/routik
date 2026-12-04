@@ -70,6 +70,12 @@ describe('OpenAPI with Zod 4', () => {
     expect(() => router.getSpec()).not.toThrow();
   });
 
+  it('includes the route description', () => {
+    const router = createRouter();
+    router.get('/x', { meta: { description: 'Long text' } }, () => {});
+    expect(spec(router).paths['/x'].get.description).toBe('Long text');
+  });
+
   it('rejects a response schema that is not Zod', () => {
     const router = createRouter();
     router.get('/x', { meta: { responses: { '200': { description: 'ok', schema: { a: String() } as any } } } }, () => {});

@@ -67,8 +67,8 @@ Invalid requests return a 400 error:
 {
   "error": "Validation failed",
   "errors": [
-    { "path": "email", "message": "Invalid email", "code": "invalid_string" },
-    { "path": "name", "message": "String must contain at least 1 character(s)", "code": "too_small" }
+    { "path": "email", "message": "Invalid email address", "code": "invalid_format" },
+    { "path": "name", "message": "Too small: expected string to have >=1 characters", "code": "too_small" }
   ]
 }
 ```
@@ -155,7 +155,7 @@ router.post('/users', {
   body: createSchema({ name: String(), age: Optional(Number()) })
 }, (req, res) => {
   req.body             // Same parsed body (unknown fields stripped)
-  req.validatedBody    // Parsed body (types coerced, defaults applied)
+  req.validatedBody    // Parsed body (defaults applied)
   req.validatedQuery   // Parsed query params
   req.validatedParams  // Parsed path params
 });

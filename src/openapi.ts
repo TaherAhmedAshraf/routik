@@ -190,6 +190,9 @@ export class OpenApiBuilder {
       if (routeMeta.summary) {
         operation.summary = routeMeta.summary;
       }
+      if (routeMeta.description) {
+        operation.description = routeMeta.description;
+      }
       if (routeMeta.tags) {
         operation.tags = routeMeta.tags;
       }
