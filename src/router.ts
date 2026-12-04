@@ -1,8 +1,13 @@
-import express, { Router, RequestHandler, Request, Response, Application } from 'express';
+import { Router, RequestHandler, ErrorRequestHandler, Request, Application } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { OpenApiBuilder } from './openapi';
 import { createValidatorMiddleware, normalizeSchema } from './validator';
+import { runChain } from './middleware';
 import { RouterConfig, RouteSchema, RegisteredRoute, HttpMethod, isRouteSchema } from './types';
+
+/** Per-request list of the routers that the request is currently mounted under. */
+const ANCESTORS = Symbol('routik.ancestors');
+type MountedRequest = Request & { [ANCESTORS]?: ZodRouter[] };
 
 export class ZodRouter {
   private router: Router;
@@ -27,16 +32,42 @@ export class ZodRouter {
     const rest = typeof args[0] === 'string' ? args.slice(1) : args;
     if (rest.length === 1 && rest[0] instanceof ZodRouter) {
       const subRouter: ZodRouter = rest[0];
-      this.router.use(path || '/', subRouter.getRouter());
+      const enter: RequestHandler = (req: MountedRequest, _res, next) => {
+        (req[ANCESTORS] ??= []).push(this);
+        next();
+      };
+      const leave: RequestHandler = (req: MountedRequest, _res, next) => {
+        req[ANCESTORS]!.pop();
+        next();
+      };
+      const leaveOnError: ErrorRequestHandler = (error, req: MountedRequest, _res, next) => {
+        req[ANCESTORS]!.pop();
+        next(error);
+      };
+      this.router.use(path || '/', enter, subRouter.getRouter(), leave, leaveOnError);
       this.openApiBuilder.mount(path, subRouter.openApiBuilder);
     } else {
       this.router.use(...args);
     }
   }
 
+  /**
+   * Middleware for every route of this router and of routers mounted on it with
+   * use(), whether they are registered before or after this call. It does not
+   * cover handlers added through use() or directly on getRouter().
+   */
   useGlobal(handlers: RequestHandler[]): void {
+    if (handlers.some(h => typeof h !== 'function' || h.length > 3)) {
+      throw new TypeError('routik: useGlobal() takes request handlers, register error handlers with use()');
+    }
     this.globalMiddlewares.push(...handlers);
   }
+
+  private runGlobals: RequestHandler = (req: MountedRequest, res, next) => {
+    // Resolved per request: outermost router first, this router last
+    const routers = [...(req[ANCESTORS] ?? []), this];
+    runChain(routers.flatMap(r => r.globalMiddlewares), req, res, next);
+  };
 
   private registerRoute(method: HttpMethod, path: string, schemaOrHandler: RouteSchema | RequestHandler | RequestHandler[], ...handlers: RequestHandler[]): void {
     let schema: RouteSchema | undefined;
@@ -52,7 +83,7 @@ export class ZodRouter {
     }
 
     const validationMiddleware = schema ? createValidatorMiddleware(schema) : null;
-    const middlewaresToApply = [...this.globalMiddlewares];
+    const middlewaresToApply: RequestHandler[] = [this.runGlobals];
 
     if (schema?.before) {
       middlewaresToApply.push(...schema.before);
