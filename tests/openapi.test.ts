@@ -78,7 +78,7 @@ describe('OpenAPI with Zod 4', () => {
 
   it('rejects a response schema that is not Zod', () => {
     const router = createRouter();
-    router.get('/x', { meta: { responses: { '200': { description: 'ok', schema: { a: String() } as any } } } }, () => {});
-    expect(() => router.getSpec()).toThrow(/routik/);
+    const meta = { responses: { '200': { description: 'ok', schema: { a: String() } as any } } };
+    expect(() => router.get('/x', { meta }, () => {})).toThrow(/routik.*responses\.200/);
   });
 });

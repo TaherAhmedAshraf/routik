@@ -25,11 +25,7 @@ jobs:
       - run: npm ci
       - if: matrix.express == 5
         run: npm install --no-save express@5 @types/express@5
-      # The example app is written against the Express 4 types
-      - if: matrix.express == 4
-        run: npm run lint
-      - if: matrix.express == 5
-        run: npx tsc --noEmit
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - if: matrix.node == 22 && matrix.express == 4

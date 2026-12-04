@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A type builder placed inside a Zod schema, such as `z.object({ at: DateTime() })`, now throws at registration with the property path, instead of failing later with an unrelated `TypeError`.
+- Response schemas that are not Zod schemas throw at registration rather than when the spec is built.
+- The example app typechecks with Express 4 and 5 types.
+
 ## 1.0.0-beta.3
 
 ### Breaking changes and migration

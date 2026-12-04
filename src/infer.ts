@@ -190,6 +190,35 @@ export function isZodSchema(value: any): value is ZodType<any> {
   return false;
 }
 
+/**
+ * Zod accepts any value as a child when a schema is built, then fails with an
+ * unrelated TypeError on first use. This finds such children, typically a type
+ * builder inside z.object(), while the route is being registered.
+ */
+export function assertZodTree(schema: any, path: string, seen: Set<unknown> = new Set()): void {
+  if (!schema?._zod) {
+    invalidDefinition(path, 'expected a Zod schema. Type builders such as String() cannot go inside z.object() and other Zod schemas; use a plain object or createSchema()');
+  }
+  if (seen.has(schema)) return;
+  seen.add(schema);
+
+  const def = schema._zod.def;
+  const visit = (child: any, childPath: string) => assertZodTree(child, childPath, seen);
+
+  if (def.shape) {
+    // Getters declare recursive schemas and may not be resolvable yet, so they are left alone
+    for (const [key, property] of Object.entries(Object.getOwnPropertyDescriptors(def.shape))) {
+      if ('value' in property) visit(property.value, path ? `${path}.${key}` : key);
+    }
+  }
+  for (const key of ['element', 'innerType', 'keyType', 'valueType', 'left', 'right', 'in', 'out', 'catchall', 'rest']) {
+    if (def[key]) visit(def[key], key === 'element' ? `${path}[]` : path);
+  }
+  for (const key of ['options', 'items']) {
+    def[key]?.forEach((child: any) => visit(child, path));
+  }
+}
+
 function invalidDefinition(path: string, reason: string): never {
   throw new TypeError(`routik: invalid schema definition at "${path || '<root>'}": ${reason}`);
 }

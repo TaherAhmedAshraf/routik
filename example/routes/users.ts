@@ -78,8 +78,8 @@ router.get(
     },
   },
   (req, res) => {
-    const user = userStore.find(req.params.id);
-    if (!user) throw new NotFoundError('User', req.params.id);
+    const user = userStore.find(req.validatedParams.id);
+    if (!user) throw new NotFoundError('User', req.validatedParams.id);
     const { passwordHash, ...safe } = user;
     res.json(safe);
   }
@@ -105,8 +105,8 @@ router.patch(
     if (password) {
       updates.passwordHash = hashPassword(password);
     }
-    const updated = userStore.update(req.params.id, updates);
-    if (!updated) throw new NotFoundError('User', req.params.id);
+    const updated = userStore.update(req.validatedParams.id, updates);
+    if (!updated) throw new NotFoundError('User', req.validatedParams.id);
     const { passwordHash, ...safe } = updated;
     res.json(safe);
   }
@@ -126,8 +126,8 @@ router.delete(
     },
   },
   (req, res) => {
-    const deleted = userStore.delete(req.params.id);
-    if (!deleted) throw new NotFoundError('User', req.params.id);
+    const deleted = userStore.delete(req.validatedParams.id);
+    if (!deleted) throw new NotFoundError('User', req.validatedParams.id);
     res.status(204).send();
   }
 );

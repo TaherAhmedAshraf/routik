@@ -115,8 +115,8 @@ router.get(
     },
   },
   (req, res) => {
-    const product = productStore.find(req.params.id);
-    if (!product) throw new NotFoundError('Product', req.params.id);
+    const product = productStore.find(req.validatedParams.id);
+    if (!product) throw new NotFoundError('Product', req.validatedParams.id);
     res.json(product);
   }
 );
@@ -172,11 +172,11 @@ router.put(
     },
   },
   (req, res) => {
-    const updated = productStore.update(req.params.id, {
+    const updated = productStore.update(req.validatedParams.id, {
       ...req.body,
       updatedAt: new Date().toISOString(),
     });
-    if (!updated) throw new NotFoundError('Product', req.params.id);
+    if (!updated) throw new NotFoundError('Product', req.validatedParams.id);
     res.json(updated);
   }
 );
@@ -198,11 +198,11 @@ router.patch(
     },
   },
   (req, res) => {
-    const updated = productStore.update(req.params.id, {
+    const updated = productStore.update(req.validatedParams.id, {
       stock: req.body.stock,
       updatedAt: new Date().toISOString(),
     });
-    if (!updated) throw new NotFoundError('Product', req.params.id);
+    if (!updated) throw new NotFoundError('Product', req.validatedParams.id);
     res.json(updated);
   }
 );
@@ -223,8 +223,8 @@ router.delete(
     },
   },
   (req, res) => {
-    const deleted = productStore.delete(req.params.id);
-    if (!deleted) throw new NotFoundError('Product', req.params.id);
+    const deleted = productStore.delete(req.validatedParams.id);
+    if (!deleted) throw new NotFoundError('Product', req.validatedParams.id);
     res.status(204).send();
   }
 );
