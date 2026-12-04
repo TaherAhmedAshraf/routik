@@ -1,4 +1,5 @@
 import { ZodType, ZodObject } from 'zod';
+import type { SchemaDefinition } from './infer';
 import { RequestHandler } from 'express';
 
 export interface RouteMeta {
@@ -55,10 +56,13 @@ export interface TypeWrapper {
   _typeInfo?: any;
 }
 
+/** A Zod schema, a type builder, or a plain object whose values are either. */
+export type SchemaInput = ZodType<any> | TypeWrapper | SchemaDefinition | { [key: string]: unknown };
+
 export interface RouteSchema {
-  params?: ZodType<any> | TypeWrapper;
-  query?: ZodType<any> | TypeWrapper;
-  body?: ZodType<any> | TypeWrapper;
+  params?: SchemaInput;
+  query?: SchemaInput;
+  body?: SchemaInput;
   meta?: RouteMeta;
   before?: RequestHandler[];
   after?: RequestHandler[];

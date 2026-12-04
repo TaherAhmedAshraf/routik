@@ -20,8 +20,8 @@ export interface ValidationError extends Error {
 function formatZodError(error: ZodError): ValidationError {
   const err: ValidationError = new Error('Validation failed');
   err.status = 400;
-  err.errors = error.errors.map(e => ({
-    path: e.path.join('.'),
+  err.errors = error.issues.map(e => ({
+    path: e.path.map(String).join('.'),
     message: e.message,
     code: e.code,
   }));

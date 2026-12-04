@@ -16,8 +16,8 @@ describe('schema definitions fail closed', () => {
     expect(() => createRouter().post('/x', { body: body as any }, () => {})).toThrow(/routik/);
   });
 
-  it('rejects Zod 4 style schemas', () => {
-    expect(() => createSchema({ a: { _zod: {} } })).toThrow(/Zod 4/);
+  it('rejects Zod 3 style schemas', () => {
+    expect(() => createSchema({ a: { _def: { typeName: 'ZodString' } } })).toThrow(/Zod 3/);
   });
 });
 
