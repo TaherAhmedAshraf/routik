@@ -1,6 +1,6 @@
 # routik
 
-> **⚠️ Beta Notice:** routik is currently in **beta** (`1.0.0-beta.5`). The API may still change before `1.0.0`. Upgrading from beta.2 or earlier involves breaking changes, see the [changelog](https://github.com/TaherAhmedAshraf/routik/blob/master/CHANGELOG.md).
+> Upgrading from a `1.0.0-beta` release? There may be breaking changes, see the [changelog](https://github.com/TaherAhmedAshraf/routik/blob/master/CHANGELOG.md).
 
 Express router wrapper with built-in Zod validation and automatic OpenAPI 3.x documentation generation.
 
@@ -29,7 +29,7 @@ For in-depth documentation visit: https://routik.taher.one/
 
 ```typescript
 import express from 'express';
-import { createRouter } from 'routik';
+import { createRouter, String, Email, Optional, Number } from 'routik';
 
 const app = express();
 app.use(express.json());

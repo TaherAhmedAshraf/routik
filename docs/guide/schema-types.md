@@ -17,7 +17,7 @@ body: z.object({ name: z.string() })
 Import and use:
 
 ```typescript
-import { String, Number, Boolean, Email } from 'routik';
+import { String, Number, Boolean, Email, Url, Uuid } from 'routik';
 
 body: {
   name: String(),        // string

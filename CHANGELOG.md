@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0
+
+First stable release. From this version, breaking changes come with a new major version.
+
+### Upgrading
+
+- From `1.0.0-beta.4` or `beta.5`: no breaking changes.
+- From `1.0.0-beta.3`: type builders inside Zod schemas, and response schemas that are not Zod schemas, now throw at startup.
+- From `1.0.0-beta.2` or earlier: also follow the migration notes under `1.0.0-beta.3` (Zod 4, parsed `req.body`, inherited `useGlobal()`).
+
+### Fixed
+
+- Documentation examples that used builders without importing them.
+
+### Known limitation
+
+- `z.record(z.string(), Number())` validates string values, because Zod ignores a type builder passed as the value type. Use `z.number()` inside Zod schemas.
+
 ## 1.0.0-beta.5
 
 ### Fixed
